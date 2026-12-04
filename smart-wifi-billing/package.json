@@ -1,0 +1,5 @@
+{
+  "name":"smart-wifi-billing-system","private":true,"version":"1.0.0",
+  "workspaces":["apps/api","apps/web","packages/shared"],
+  "scripts":{"dev:api":"npm --workspace apps/api run dev","dev:web":"npm --workspace apps/web run dev","build":"npm -ws run build","test":"npm --workspace apps/api test"}
+}

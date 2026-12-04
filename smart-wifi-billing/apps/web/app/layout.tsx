@@ -1,0 +1,1 @@
+import type {Metadata} from "next";import "./style.css";export const metadata:Metadata={title:"SMART WIFI BILLING SYSTEM",description:"Automated hotspot access and billing"};export default function RootLayout({children}:{children:React.ReactNode}){return <html lang="en"><body>{children}</body></html>}

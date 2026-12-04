@@ -1,0 +1,2 @@
+import {MikroTikAdapter} from "./mikrotik.js";import {UnsupportedAdapter} from "./unsupported.js";import type {RouterAdapter} from "./types.js";
+export function createRouterAdapter(vendor:string,config:Record<string,string>):RouterAdapter{switch(vendor.toLowerCase()){case "mikrotik":return new MikroTikAdapter(config.host,config.username,config.password,config.tls!=="false");case "omada":case "unifi":case "openwrt":case "pfsense":case "radius":return new UnsupportedAdapter(vendor);default:return new UnsupportedAdapter(vendor);}}

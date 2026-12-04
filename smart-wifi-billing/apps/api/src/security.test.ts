@@ -1,0 +1,2 @@
+import {describe,it,expect} from "vitest";import {generateWifiPassword,fingerprint} from "./security.js";
+describe("Wi-Fi credential generation",()=>{it("generates unique high-entropy format passwords",()=>{const a=generateWifiPassword(),b=generateWifiPassword();expect(a).toHaveLength(12);expect(a).not.toBe(b);expect(a).toMatch(/^[A-HJ-NP-Z2-9]+$/);});it("rejects weak lengths",()=>expect(()=>generateWifiPassword(6)).toThrow());it("fingerprints consistently",()=>expect(fingerprint("x")).toBe(fingerprint("x")));});

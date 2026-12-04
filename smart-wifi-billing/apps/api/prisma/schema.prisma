@@ -1,0 +1,183 @@
+generator client { provider = "prisma-client-js" }
+datasource db { provider = "postgresql" url = env("DATABASE_URL") }
+enum Role { SUPER_ADMIN ADMIN RESELLER SUPPORT }
+enum PaymentStatus { PENDING SUCCESS FAILED EXPIRED REFUNDED REVERSED }
+enum AccountStatus { PENDING ACTIVE EXPIRED DISABLED REVOKED }
+enum SubscriptionStatus { PENDING ACTIVE EXPIRED CANCELLED }
+model Administrator {
+ id String @id @default(cuid())
+ email String @unique
+ passwordHash String
+ role Role @default(ADMIN)
+ branchId String?
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ auditLogs AuditLog[]
+}
+model Branch {
+ id String @id @default(cuid())
+ name String
+ code String @unique
+ address String?
+ createdAt DateTime @default(now())
+ routers Router[]
+ packages WifiPackage[]
+ customers Customer[]
+}
+model Customer {
+ id String @id @default(cuid())
+ phone String @unique
+ branchId String?
+ createdAt DateTime @default(now())
+ branch Branch? @relation(fields:[branchId], references:[id])
+ accounts WifiAccount[]
+ payments Payment[]
+ subscriptions PackageSubscription[]
+}
+model WifiPackage {
+ id String @id @default(cuid())
+ name String
+ description String?
+ priceTzs Int
+ durationSeconds Int
+ dataLimitBytes BigInt?
+ downloadKbps Int?
+ uploadKbps Int?
+ deviceLimit Int @default(1)
+ active Boolean @default(true)
+ branchId String?
+ branch Branch? @relation(fields:[branchId], references:[id])
+ subscriptions PackageSubscription[]
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+}
+model PaymentProvider {
+ id String @id @default(cuid())
+ name String
+ code String @unique
+ enabled Boolean @default(false)
+ configCiphertext String?
+ payments Payment[]
+}
+model Payment {
+ id String @id @default(cuid())
+ customerId String
+ packageId String
+ providerId String?
+ providerReference String? @unique
+ idempotencyKey String @unique
+ amountTzs Int
+ currency String @default("TZS")
+ status PaymentStatus @default(PENDING)
+ rawEvent Json?
+ verifiedAt DateTime?
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ customer Customer @relation(fields:[customerId], references:[id])
+ provider PaymentProvider? @relation(fields:[providerId], references:[id])
+ subscriptions PackageSubscription[]
+}
+model WifiAccount {
+ id String @id @default(cuid())
+ customerId String
+ internalUsername String @unique
+ passwordHash String
+ passwordCiphertext String?
+ status AccountStatus @default(PENDING)
+ deviceLimit Int @default(1)
+ expiresAt DateTime?
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ customer Customer @relation(fields:[customerId], references:[id])
+ sessions ActiveSession[]
+}
+model PackageSubscription {
+ id String @id @default(cuid())
+ customerId String
+ packageId String
+ paymentId String
+ accountId String?
+ status SubscriptionStatus @default(PENDING)
+ startsAt DateTime?
+ expiresAt DateTime?
+ createdAt DateTime @default(now())
+ customer Customer @relation(fields:[customerId], references:[id])
+ package WifiPackage @relation(fields:[packageId], references:[id])
+ payment Payment @relation(fields:[paymentId], references:[id])
+ @@index([customerId,status])
+}
+model Router {
+ id String @id @default(cuid())
+ name String
+ vendor String
+ host String
+ encryptedConfig String?
+ enabled Boolean @default(false)
+ branchId String?
+ branch Branch? @relation(fields:[branchId], references:[id])
+ capabilities RouterCapability[]
+ sessions ActiveSession[]
+ createdAt DateTime @default(now())
+}
+model RouterCapability {
+ id String @id @default(cuid())
+ routerId String
+ capability String
+ supported Boolean
+ details String?
+ router Router @relation(fields:[routerId], references:[id])
+ @@unique([routerId,capability])
+}
+model ActiveSession {
+ id String @id @default(cuid())
+ accountId String
+ routerId String?
+ sessionKey String @unique
+ startedAt DateTime @default(now())
+ stoppedAt DateTime?
+ inputBytes BigInt @default(0)
+ outputBytes BigInt @default(0)
+ account WifiAccount @relation(fields:[accountId], references:[id])
+ router Router? @relation(fields:[routerId], references:[id])
+}
+model UsageRecord {
+ id String @id @default(cuid())
+ accountId String
+ recordedAt DateTime @default(now())
+ inputBytes BigInt @default(0)
+ outputBytes BigInt @default(0)
+ @@index([accountId,recordedAt])
+}
+model Notification {
+ id String @id @default(cuid())
+ customerId String
+ channel String
+ destination String
+ status String
+ providerMessageId String?
+ createdAt DateTime @default(now())
+}
+model Refund {
+ id String @id @default(cuid())
+ paymentId String
+ amountTzs Int
+ status String
+ providerReference String?
+ createdAt DateTime @default(now())
+}
+model AuditLog {
+ id String @id @default(cuid())
+ administratorId String?
+ action String
+ entityType String
+ entityId String?
+ metadata Json?
+ ipAddress String?
+ createdAt DateTime @default(now())
+ administrator Administrator? @relation(fields:[administratorId], references:[id])
+}
+model SystemSetting {
+ key String @id
+ value Json
+ updatedAt DateTime @updatedAt
+}
